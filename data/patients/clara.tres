@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PatientData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_fnd51"]
+[ext_resource type="Resource" path="res://data/items/honey.tres" id="2_4qkjv"]
+[ext_resource type="Resource" path="res://data/items/cocoa.tres" id="3_w6wcd"]
+[ext_resource type="Script" path="res://scripts/data/patient_data.gd" id="4_mnvw1"]
+
+[resource]
+script = ExtResource("4_mnvw1")
+id = &"clara"
+display_name = "Choir Girl"
+color = Color(0.95, 0.55, 0.7, 1)
+location_ring_id = &"church_steps"
+symptom_text = "The Choir Girl lost her voice right before the Christmas concert!"
+required_items = Array[ExtResource("1_fnd51")]([ExtResource("2_4qkjv"), ExtResource("3_w6wcd")])
+hint_text = "*squeak*  (she points at a honey jar and a mug)"
+thank_you_text = "Thaaaank youuuu, Doctooooor!"
+world_change_id = &"carolers"
+world_change_text = "Carolers are singing all over town!"
+card_before_caption = "Mouth wide open, only a tiny squeak. The choir master pulls his hair out."
+card_after_caption = "Singing, notes everywhere, the church windows glowing."
+star_thresholds_seconds = Array[float]([130.0, 200.0])

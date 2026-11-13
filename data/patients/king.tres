@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatientData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_vjfuo"]
+[ext_resource type="Resource" path="res://data/items/tissues.tres" id="2_68aqu"]
+[ext_resource type="Script" path="res://scripts/data/patient_data.gd" id="3_d362v"]
+
+[resource]
+script = ExtResource("3_d362v")
+id = &"king"
+display_name = "King"
+color = Color(0.6, 0.25, 0.7, 1)
+location_ring_id = &"castle_steps"
+symptom_text = "ACHOO! The King has a royal sneeze!"
+required_items = Array[ExtResource("1_vjfuo")]([ExtResource("2_68aqu")])
+hint_text = "ACHOO! Something for my royal NOSE!"
+thank_you_text = "Ahhh… a tummy rub fit for a King! Open the gates!"
+world_change_id = &"castle_gates_open"
+world_change_text = "The castle gates are open! Drive straight through!"
+card_before_caption = "Mid-sneeze, crown flying off, guards clinging to the curtains."
+card_after_caption = "In a mountain of tissues, getting a tummy rub, one leg kicking happily."
+star_thresholds_seconds = Array[float]([90.0, 150.0])

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatientData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_1jspr"]
+[ext_resource type="Resource" path="res://data/items/honey.tres" id="2_hjuew"]
+[ext_resource type="Script" path="res://scripts/data/patient_data.gd" id="3_5sl1p"]
+
+[resource]
+script = ExtResource("3_5sl1p")
+id = &"bram"
+display_name = "Bridge-Keeper"
+color = Color(0.35, 0.55, 0.4, 1)
+location_ring_id = &"gatehouse"
+symptom_text = "The Bridge-Keeper has a croaky cold and can't shout 'Lower the bridge!'"
+required_items = Array[ExtResource("1_1jspr")]([ExtResource("2_hjuew")])
+hint_text = "*croak*… something sweet for… *croak*… my throat…"
+thank_you_text = "LOWER THE BRIDGE!"
+world_change_id = &"drawbridge_down"
+world_change_text = "The drawbridge is down!"
+card_before_caption = "Only a tiny croak comes out. The frog on his hat looks worried."
+card_after_caption = "He bellows so loudly his hat flies off. The bridge slams down."
+star_thresholds_seconds = Array[float]([110.0, 170.0])

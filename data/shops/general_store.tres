@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ShopData" format=3]
+
+[ext_resource type="Resource" path="res://data/items/tissues.tres" id="1_41vot"]
+[ext_resource type="Script" path="res://scripts/data/shop_data.gd" id="2_iac7g"]
+
+[resource]
+script = ExtResource("2_iac7g")
+id = &"general_store"
+display_name = "General Store"
+item = ExtResource("1_41vot")

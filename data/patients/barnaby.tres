@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatientData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_gqd02"]
+[ext_resource type="Resource" path="res://data/items/tonic.tres" id="2_8gm7w"]
+[ext_resource type="Script" path="res://scripts/data/patient_data.gd" id="3_nv6cb"]
+
+[resource]
+script = ExtResource("3_nv6cb")
+id = &"barnaby"
+display_name = "Baker"
+color = Color(0.95, 0.85, 0.7, 1)
+location_ring_id = &"bakery"
+symptom_text = "The Baker taste-tested ALL the cookies…"
+required_items = Array[ExtResource("1_gqd02")]([ExtResource("2_8gm7w")])
+hint_text = "Ohhh my tummy… something minty, please…"
+thank_you_text = "Have some gingerbread for your horse — free, all night!"
+world_change_id = &"gingerbread_ring"
+world_change_text = "Free gingerbread at the bakery! It fills the horse right up."
+card_before_caption = "Flat on the floor in a sea of crumbs, one cookie still in hand."
+card_after_caption = "Feeding a gingerbread man to one very happy horse."
+star_thresholds_seconds = Array[float]([110.0, 170.0])

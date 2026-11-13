@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatientData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_at0jv"]
+[ext_resource type="Resource" path="res://data/items/bandage.tres" id="2_6ka46"]
+[ext_resource type="Script" path="res://scripts/data/patient_data.gd" id="3_x8fth"]
+
+[resource]
+script = ExtResource("3_x8fth")
+id = &"greta"
+display_name = "Blacksmith"
+color = Color(0.85, 0.4, 0.2, 1)
+location_ring_id = &"forge"
+symptom_text = "The Blacksmith hammered her thumb instead of the horseshoe!"
+required_items = Array[ExtResource("1_at0jv")]([ExtResource("2_6ka46")])
+hint_text = "My thumb! Something to wrap it up!"
+thank_you_text = "Let me sharpen those runners for you, Doc!"
+world_change_id = &"sharp_runners"
+world_change_text = "Sharper runners! The sleigh is faster, and grips on ice."
+card_before_caption = "Hopping on one foot, thumb throbbing, a horseshoe stuck on her hammer."
+card_after_caption = "Grinning, sparks flying as she sharpens the runners."
+star_thresholds_seconds = Array[float]([75.0, 130.0])

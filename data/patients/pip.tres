@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PatientData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_ig5c5"]
+[ext_resource type="Resource" path="res://data/items/bandage.tres" id="2_wg4ie"]
+[ext_resource type="Resource" path="res://data/items/cocoa.tres" id="3_vgvjg"]
+[ext_resource type="Script" path="res://scripts/data/patient_data.gd" id="4_4vjfu"]
+
+[resource]
+script = ExtResource("4_4vjfu")
+id = &"pip"
+display_name = "Skater"
+color = Color(0.4, 0.7, 0.95, 1)
+location_ring_id = &"pond_edge"
+symptom_text = "The Skater slipped on the pond and bumped her knee!"
+required_items = Array[ExtResource("1_ig5c5")]([ExtResource("2_wg4ie"), ExtResource("3_vgvjg")])
+hint_text = "My knee hurts… and I'm sooo cold!"
+thank_you_text = "Thanks Doc! The pond is open — go fast!"
+world_change_id = &"pond_open"
+world_change_text = "The frozen pond is open! Whoosh across the ice!"
+card_before_caption = "Skates in the air, holding her knee. A duck skates past looking smug."
+card_after_caption = "Bandaged knee, a mug of cocoa, waving the sleigh across the ice."
+star_thresholds_seconds = Array[float]([90.0, 150.0])

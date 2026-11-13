@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PatientData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_2miik"]
+[ext_resource type="Resource" path="res://data/items/blanket.tres" id="2_rfylg"]
+[ext_resource type="Resource" path="res://data/items/tissues.tres" id="3_y44ne"]
+[ext_resource type="Script" path="res://scripts/data/patient_data.gd" id="4_h0itv"]
+
+[resource]
+script = ExtResource("4_h0itv")
+id = &"maple"
+display_name = "Mother"
+color = Color(0.8, 0.3, 0.3, 1)
+location_ring_id = &"farmhouse"
+symptom_text = "The baby's coming! Hurry, Doctor!"
+required_items = Array[ExtResource("1_2miik")]([ExtResource("2_rfylg"), ExtResource("3_y44ne")])
+hint_text = "Something warm for the baby! And… the father needs something for his tears!"
+thank_you_text = "It's a baby girl! We'll name her after your horse!"
+world_change_id = &"lantern_path"
+world_change_text = "A lantern path lights the way back to town!"
+card_before_caption = "The mother sits calmly. The father has fainted, the cat on his chest."
+card_after_caption = "A swaddled baby, and the father sobbing happily into a giant tissue."
+star_thresholds_seconds = Array[float]([150.0, 230.0])

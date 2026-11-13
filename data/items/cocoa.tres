@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_nlamt"]
+
+[resource]
+script = ExtResource("1_nlamt")
+id = &"cocoa"
+display_name = "Hot Cocoa"
+color = Color(0.55, 0.33, 0.2, 1)

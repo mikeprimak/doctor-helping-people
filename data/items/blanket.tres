@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_lb34j"]
+
+[resource]
+script = ExtResource("1_lb34j")
+id = &"blanket"
+display_name = "Warm Blanket"
+color = Color(0.8, 0.22, 0.22, 1)

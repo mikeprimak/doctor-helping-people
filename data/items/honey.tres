@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_gq1fx"]
+
+[resource]
+script = ExtResource("1_gq1fx")
+id = &"honey"
+display_name = "Honey"
+color = Color(1, 0.75, 0.15, 1)

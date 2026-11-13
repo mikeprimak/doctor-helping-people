@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ShopData" format=3]
+
+[ext_resource type="Resource" path="res://data/items/tonic.tres" id="1_p4j06"]
+[ext_resource type="Script" path="res://scripts/data/shop_data.gd" id="2_1xyy0"]
+
+[resource]
+script = ExtResource("2_1xyy0")
+id = &"apothecary"
+display_name = "Apothecary"
+item = ExtResource("1_p4j06")

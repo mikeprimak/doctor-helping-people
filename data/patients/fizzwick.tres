@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatientData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_acwki"]
+[ext_resource type="Resource" path="res://data/items/bandage.tres" id="2_5254i"]
+[ext_resource type="Script" path="res://scripts/data/patient_data.gd" id="3_wv7hw"]
+
+[resource]
+script = ExtResource("3_wv7hw")
+id = &"fizzwick"
+display_name = "Lights-Keeper"
+color = Color(0.9, 0.7, 0.2, 1)
+location_ring_id = &"square_stage"
+symptom_text = "My finger's throbbing and the festival lights won't go up!"
+required_items = Array[ExtResource("1_acwki")]([ExtResource("2_5254i")])
+hint_text = "Ow ow ow — something to wrap this finger, please!"
+thank_you_text = "Good as new! Let there be LIGHTS!"
+world_change_id = &"square_lights_on"
+world_change_text = "The square lights are on! The market alley is open!"
+card_before_caption = "Tangled in unlit bulbs, his finger glowing red like a reindeer's nose."
+card_after_caption = "The bulbs spell THANK YOU DOC! A big bandaged thumbs-up."
+star_thresholds_seconds = Array[float]([75.0, 130.0])
