@@ -29,7 +29,8 @@ var _disc_mat: StandardMaterial3D
 var _glow_mat: StandardMaterial3D
 var _label: Label3D
 var _pulse := 0.0
-var _item: MeshInstance3D
+var _item: Node3D
+var _item_is_picture := false
 
 
 func _ready() -> void:
@@ -58,21 +59,35 @@ func _ready() -> void:
 	add_child(_label)
 
 	if kind == Kind.SHOP:
-		# An item to drive through: a spinning box with its name over it.
-		var item_mat := StandardMaterial3D.new()
-		item_mat.albedo_color = color
-		item_mat.emission_enabled = true
-		item_mat.emission = color
-		item_mat.emission_energy_multiplier = 0.8
-		var box := BoxMesh.new()
-		box.size = Vector3(1.3, 1.3, 1.3)
-		_item = MeshInstance3D.new()
-		_item.mesh = box
-		_item.position.y = 1.8
-		_item.rotation = Vector3(0.6, 0, 0.6)
-		_item.material_override = item_mat
+		# An item to drive through: its picture, bobbing, with its name over
+		# it (or a spinning box if there is no picture).
+		var picture := Art.item(shop.item.id) if shop != null and shop.item != null else null
+		if picture != null:
+			var sprite := Sprite3D.new()
+			sprite.texture = picture
+			sprite.pixel_size = 2.4 / picture.get_height()
+			sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			sprite.shaded = false
+			sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_item = sprite
+			_item_is_picture = true
+		else:
+			var item_mat := StandardMaterial3D.new()
+			item_mat.albedo_color = color
+			item_mat.emission_enabled = true
+			item_mat.emission = color
+			item_mat.emission_energy_multiplier = 0.8
+			var box := BoxMesh.new()
+			box.size = Vector3(1.3, 1.3, 1.3)
+			var cube := MeshInstance3D.new()
+			cube.mesh = box
+			cube.rotation = Vector3(0.6, 0, 0.6)
+			cube.material_override = item_mat
+			_item = cube
+		_item.position.y = 1.9
 		add_child(_item)
-		_label.position.y = 3.8
+		_label.position.y = 3.9
 	else:
 		# A glowing circle on the ground: a bright rim and a soft fill.
 		_disc_mat = StandardMaterial3D.new()
@@ -135,8 +150,11 @@ func _process(dt: float) -> void:
 		return
 	_pulse += dt * 2.5
 	if _item != null:
-		_item.rotate_y(dt * 1.5)
-		_item.position.y = 1.8 + sin(_pulse) * 0.25
+		if _item_is_picture:
+			_item.rotation.z = sin(_pulse * 0.6) * 0.12
+		else:
+			_item.rotate_y(dt * 1.5)
+		_item.position.y = 1.9 + sin(_pulse) * 0.25
 		return
 	_disc_mat.albedo_color = color.lerp(Color.WHITE, 0.25 + 0.25 * sin(_pulse))
 	_glow_mat.albedo_color = Color(color, 0.14 + 0.06 * sin(_pulse))

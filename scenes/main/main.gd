@@ -49,6 +49,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.name = "Hud"
 	hud.sleigh = sleigh
+	hud.town = town
+	hud.auto_dismiss = not OS.get_cmdline_user_args().is_empty()  # dev runs do not stop to read
 	add_child(hud)
 
 	_build_snowfall()
@@ -94,7 +96,7 @@ func _build_night() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.36, 0.44, 0.72)
-	env.ambient_light_energy = 1.0
+	env.ambient_light_energy = 0.8
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.9

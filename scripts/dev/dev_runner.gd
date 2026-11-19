@@ -25,6 +25,9 @@ func _ready() -> void:
 		if a.begins_with("--shot="):
 			_shot.call_deferred(a.trim_prefix("--shot="), args)
 			return
+		if a == "--fps":
+			_fps.call_deferred()
+			return
 
 
 func _wait(seconds: float) -> void:
@@ -240,6 +243,29 @@ func _smoke() -> void:
 	_check(town.surface_at(Vector3(-66, 0, 60)) == &"road", "the market alley should be packed snow once the lights are on")
 	print("reachable at the end: %d cells" % after.size())
 
+	# Nose-first against a wall, holding go: steering must still turn the
+	# horse away and get it moving, with no need to back up first.
+	sleigh.teleport(_at(-88, 5), PI)  # facing the clinic's front wall
+	Input.action_press(&"accelerate")
+	await _wait(1.0)
+	var stuck_at := sleigh.global_position
+	var stuck_yaw := sleigh.rotation.y
+	Input.action_press(&"steer_left")
+	await _wait(2.5)
+	_release_all()
+	var swung := absf(angle_difference(stuck_yaw, sleigh.rotation.y))
+	print("at a wall: turned %.0f degrees, moved %.1f m" % [rad_to_deg(swung), sleigh.global_position.distance_to(stuck_at)])
+	_check(swung > deg_to_rad(60.0), "the sleigh should be able to turn away from a wall it is nose-first against")
+	_check(sleigh.global_position.distance_to(stuck_at) > 5.0, "the sleigh should drive off after turning away from a wall")
+
+	# Standing still, a turn key turns the horse on the spot.
+	sleigh.teleport(_at(-170, 20), 0.0)
+	await _wait(0.2)
+	Input.action_press(&"steer_right")
+	await _wait(1.0)
+	_release_all()
+	_check(absf(angle_difference(0.0, sleigh.rotation.y)) > deg_to_rad(30.0), "the horse should turn on the spot")
+
 	# Gingerbread refills the horse just by driving through.
 	sleigh.stamina = 5.0
 	sleigh.teleport(town.rings[&"gingerbread"].global_position + Vector3(0, 0.1, 0), 0.0)
@@ -328,12 +354,32 @@ func _reached(open: Dictionary, at: Vector3) -> bool:
 	return false
 
 
+# --- Frame rate ------------------------------------------------------------------------
+
+## Drives through the square for a few seconds and prints the average frame
+## rate. Run with --disable-vsync before the -- to see the real number.
+func _fps() -> void:
+	var sleigh: Sleigh = main.sleigh
+	await _wait(1.0)
+	sleigh.teleport(_at(-100, 0), -PI / 2.0)
+	main.camera.snap_behind()
+	Input.action_press(&"accelerate")
+	await _wait(1.0)
+	var frames := Engine.get_frames_drawn()
+	var start := Time.get_ticks_usec()
+	await _wait(6.0)
+	var seconds := (Time.get_ticks_usec() - start) / 1000000.0
+	print("FPS %.1f" % ((Engine.get_frames_drawn() - frames) / seconds))
+	get_tree().quit()
+
+
 # --- Screenshots ----------------------------------------------------------------------
 
 func _shot(path: String, args: PackedStringArray) -> void:
 	var sleigh: Sleigh = main.sleigh
 	var drive := 0.0
 	var top := 0.0
+	var look := Vector3.ZERO
 	await _wait(0.5)
 	for a in args:
 		if a.begins_with("--at="):
@@ -344,6 +390,17 @@ func _shot(path: String, args: PackedStringArray) -> void:
 			drive = a.trim_prefix("--drive=").to_float()
 		elif a.begins_with("--top="):
 			top = a.trim_prefix("--top=").to_float()
+		elif a.begins_with("--look="):
+			# --look=degrees,distance,height: a close look at the sleigh from
+			# that angle round it (0 is from behind, 90 from its right).
+			var parts := a.trim_prefix("--look=").split(",")
+			look = Vector3(parts[0].to_float(), parts[1].to_float() if parts.size() > 1 else 6.0, parts[2].to_float() if parts.size() > 2 else 2.0)
+		elif a.begins_with("--card="):
+			# --card=king or --card=king:after puts that story card up.
+			var want := a.trim_prefix("--card=").split(":")
+			for patient: PatientData in GameState.level.patients:
+				if patient.id == StringName(want[0]):
+					main.hud.preview_card(patient, want.size() > 1 and want[1] == "after")
 		elif a == "--changes":
 			for patient: PatientData in GameState.level.patients:
 				GameState.apply_world_change(patient.world_change_id)
@@ -358,6 +415,15 @@ func _shot(path: String, args: PackedStringArray) -> void:
 		cam.position = sleigh.global_position + Vector3(0, 600, 0)
 		cam.rotation_degrees = Vector3(-90, 0, 0)
 		main.add_child(cam)
+		cam.make_current()
+	if look != Vector3.ZERO:
+		var cam := Camera3D.new()
+		cam.fov = 50.0
+		main.add_child(cam)
+		var around := sleigh.global_transform.basis.z.rotated(Vector3.UP, deg_to_rad(look.x))
+		var focus := sleigh.global_position + Vector3(0, 1.1, 0)
+		cam.global_position = focus + around * look.y + Vector3(0, look.z, 0)
+		cam.look_at(focus)
 		cam.make_current()
 	await _wait(1.0)
 	await RenderingServer.frame_post_draw

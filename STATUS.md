@@ -71,6 +71,30 @@ While paused: Enter or Start resumes, Backspace or B restarts the night. On the 
 - The forest road winds east from the drawbridge to Maple Farm. The lantern path is the straight way back, over its own little bridge to the North Road.
 - Ring positions are the `RING_POS` table at the top of `scenes/level/town.gd`.
 
+## Second session, 18 November 2026
+
+Mike's daughter played it and finished the night first try in about 20 minutes. Her and Mike's feedback, and what was done about it:
+
+- **A map in the corner** (`scenes/ui/minimap.gd`), top-right, whole town, north up, with the sleigh as an arrow. Like the list, it is the doctor's memory: an item shows once it has been driven through, a person once met (they turn into a smiling face when helped), shortcuts when they open. Home is always shown. `show_everything` on the map marks everything from the start instead; which is better is for Mike and his daughter to say.
+- **Messages stay until dismissed.** Everything anyone says is now a story card in the middle of the screen with a button at the bottom (Enter, Space, gamepad A or a click). The night stops while a card is up. The button ignores presses for 0.4 s so a held driving key cannot close a card unread. This replaces the timed speech line and corner card, and overrides "treatment never takes control away" below.
+- **Before and after cards for everyone**: what is wrong and what they need; then the thank-you and what changed in town. A full illustration at `art/cards/<id>_before.png` or `_after.png` is shown in place of the face when it exists.
+- **Steering is gentler**: turn rates down from 2.6 / 1.6 to 1.9 / 1.15 rad/s (slow / fast), and a turn key eases in over a quarter of a second, so a tap is a nudge. All still exported on the sleigh.
+- **The horse turns standing still** (`steer_standing`), so nose-first against a wall you can hold go and a turn key and drive away without backing up. The automated check now tests this.
+- **The sled is a loose, towed thing** (Mike: give up the rigid speedrun body for fun look and feel). The horse is still the easy arcade controller, so it stays simple to drive; the sled behind it is simulated on springs in `sleigh_visual.gd`: it trails the hitch like a trailer, fishtails on ice and in a drift, leans out of turns, squats and dives, bounces and whips its tail on bumps and landings; the horse leans and looks into turns, gallops and rears under the reins; the doctor sways. It is not a real rigid body with joints. That is the next step if this does not feel loose enough, at some cost to how predictable it is to drive.
+- **It runs on the low-end PC.** Measured on this machine (Intel UHD 630, 1600x900, driving through the square): 27 fps as it was, 71 fps now. Changes: Compatibility (OpenGL) renderer in place of Forward+, MSAA off, moonlight shadow map 2048 with hard edges. One more lever if needed: `rendering/scaling_3d/scale=0.75` took it to 94 fps, slightly blurrier. To re-measure: `... --path . --disable-vsync -- --fps`.
+- **Art is deferred** (Mike). Final art will come from an AI image generator once the game is stable: item icons, and one still per person before and one after. When Mike says so, the job is an asset list, a style, and prompts. Until then the pictures are rough generated placeholders (`python tools/make_art.py` writes `art/items/` and `art/people/`); `scripts/systems/art.gd` finds pictures by file name, a `.png` beating the `.svg` of the same name, so real art drops in with no code change. The whole-figure `_body` files are not used yet.
+- New screenshot option: `--card=king` or `--card=king:after` puts that card up.
+
+Later the same day, after Mike played it ("it's good") and chose the look: **paper cut-out people in a toy-town of properly shaped buildings**, and the map stays "only once met".
+
+- **The horse, sleigh and doctor are remodelled** (`sleigh_visual.gd`), still in code but from rounded shapes: a chestnut horse with mane, blaze, socks, Christmas blanket and a collar of bells; a red and gold sleigh with curled runners, a wreath, the doctor's bag and a hanging lantern; the doctor in top hat and scarf holding the reins. Scarf and tail stream out with speed. It is a toy-like model, not a sculpted one; a modelled and rigged horse would need a 3D asset.
+- **Buildings look like buildings** (`town.gd`): pitched roofs deep in snow, gables, chimneys, stone footings, front doors with a lamp. Named places have their own mark: red cross on the clinic, striped awnings and hanging picture signs on the shops, barrels, cafe tables, the bakery's oven stack, the forge's glowing hearth and anvil, battlements on the gatehouse, beehives, a wreath and a snowman at home, a silo at the farm. Roofs, chimneys, doors and footings are each one multimesh, so the frame rate is unchanged (71 fps).
+- **People are paper cut-outs** standing in the snow (`scenes/level/paper_figure.gd`), drooping while poorly and bouncing once helped; items are floating pictures. Both use the placeholder art until real art arrives. The carolers are still box people.
+- **`art/ASSETS.md` is the asset list and prompt sheet** for the image generator: 45 pictures, the shared style, and where each file goes. Raw cut-out images go in `art/raw/` on a magenta background for me to cut out.
+- New screenshot option: `--look=degrees,distance,height` for a close look at the sleigh.
+
+Not done from the feedback, waiting on Mike: the real art (Mike generates it from `art/ASSETS.md`), a title screen, sound.
+
 ## Decisions made so far
 
 **The game as it now stands (Mike, 12 Nov, late in the first session). Where anything below or in the design doc disagrees with this, this wins:**
@@ -113,13 +137,16 @@ Starting values not from the doc, all first guesses: powder top speed 70% of roa
 | `scenes/level/town.gd` | The whole map: roads and surfaces, buildings, castle, river and bridges, pond, forest, rings, world-change pieces. |
 | `scenes/level/world_change_object.gd` | A node whose children appear, sink away or lower when a world change happens. |
 | `scenes/sleigh/sleigh.gd` | The sleigh controller. Tuning values are the exported variables at the top. |
-| `scenes/sleigh/sleigh_visual.gd` | Box horse and sleigh, trot, fishtail, tilt, snow spray, lantern. |
+| `scenes/sleigh/sleigh_visual.gd` | Box horse and the towed, sprung sled; snow spray, lantern. |
 | `scenes/sleigh/chase_camera.gd` | Spring-arm chase camera. |
 | `scripts/systems/guide.gd` | The rule for where to go next (used by the automated check). |
 | `scenes/rings/ring.gd` | Patient and home rings (stop inside), and item pickups and the gingerbread ring (drive through). |
 | `scripts/systems/call_manager.gd` | The call queue, the Go Home call. |
 | `scripts/systems/treatment.gd` | Bag pickup, treat or hint, stars, world change, finishing. |
-| `scenes/ui/hud.gd` | Call list, bag, clock, stars, stamina, speech line, corner card, pause, results. |
+| `scenes/ui/hud.gd` | The list, bag, horse energy, story cards with their button, pause menu, ending. |
+| `scenes/ui/minimap.gd` | The map in the corner. |
+| `scripts/systems/art.gd` | Finds a picture by file name. |
+| `tools/make_art.py` | Writes the placeholder pictures. |
 | `scripts/autoload/` | `controls` (bindings), `events` (signal bus), `game_state` (the run), `sfx` (sound hook). |
 | `scripts/data/`, `data/` | Item, shop, patient and level resource types, and the resources. |
 | `scripts/dev/dev_runner.gd` | The automated check and screenshots. |
@@ -130,13 +157,12 @@ To add art later: a card image at `res://art/cards/<patient_id>_before.png` or `
 
 ## Known rough edges
 
-- **The driving feel has only been checked by numbers and stills.** Nobody has driven it. All tuning is the doc's starting values. This is the first thing to play.
+- **The new steering and the sled's swing have only been checked by numbers and stills.** They need driving. The numbers to change are the Steering group on the sleigh and the constants in `sleigh_visual.gd`.
 - **Never tested on a physical gamepad.**
 - **Nothing points the way any more.** With no arrow, beams or pillars, a far-off person (the Mother at the farm, across the river) may be hard to find. Worth watching when it is played.
 - **The hand-off animation is only a burst of sparks**; the tummy rub is not shown.
 - **Lamp posts are not solid.** Trees are.
 - **Building rows are random** (fixed seed) and can leave odd gaps or block a cut-through that would be fun.
-- **The pause screen is a line of text**, not the menu from the doc.
 - **The run timer does not pause for full-screen cards** because there are none yet.
 - **No sound.**
 

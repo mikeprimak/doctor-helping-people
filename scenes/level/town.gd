@@ -73,6 +73,9 @@ class Zone:
 
 var level: LevelConfig
 var rings: Dictionary = {}  ## ring id -> Ring
+## Named buildings, for the map: {"name", "center": Vector2, "size": Vector2, "color"}.
+var landmarks: Array[Dictionary] = []
+var _figures: Dictionary = {}  ## patient id -> PaperFigure
 
 var _zones: Array[Zone] = []
 var _clear: Array[Zone] = []
@@ -84,6 +87,14 @@ var _lamp_bulbs: Array[Transform3D] = []
 var _trunks: Array[Transform3D] = []
 var _firs: Array[Transform3D] = []
 var _fir_caps: Array[Transform3D] = []
+var _roof_slabs: Array[Transform3D] = []
+var _gables: Array[Transform3D] = []
+var _gable_colors: Array[Color] = []
+var _chimneys: Array[Transform3D] = []
+var _chimney_caps: Array[Transform3D] = []
+var _plinths: Array[Transform3D] = []
+var _doors: Array[Transform3D] = []
+var _door_lamps: Array[Transform3D] = []
 
 var _snow: StandardMaterial3D
 var _road_mat: StandardMaterial3D
@@ -120,6 +131,14 @@ func _ready() -> void:
 	_build_carolers()
 	_build_multimeshes()
 	Events.world_changed.connect(_on_world_changed)
+	Events.patient_treated.connect(_on_patient_treated)
+
+
+## Someone helped: their cut-out cheers up.
+func _on_patient_treated(patient: PatientData, _tick: int) -> void:
+	var figure: PaperFigure = _figures.get(patient.id)
+	if figure != null:
+		figure.set_happy(true)
 
 
 ## What the sleigh is on at this spot. Ice beats road beats powder.
@@ -135,6 +154,12 @@ func surface_at(pos: Vector3) -> StringName:
 			best = z.type
 			best_pri = z.pri
 	return best
+
+
+## Every strip of road and ice, for the map. A zone with a `change` only
+## exists once that world change has happened.
+func map_zones() -> Array[Zone]:
+	return _zones
 
 
 func ring_position(id: StringName) -> Vector3:
@@ -506,7 +531,7 @@ func _build_named_buildings() -> void:
 	_building(Vector2(-22, 39), Vector2(16, 12), 7.0, Color(0.35, 0.55, 0.45), "Apothecary", Vector2(0, -1))
 	_building(Vector2(52, 17), Vector2(18, 14), 7.0, Color(0.85, 0.65, 0.45), "Bakery", Vector2(0, -1))
 	_building(Vector2(-44, 68), Vector2(16, 14), 6.0, Color(0.3, 0.3, 0.34), "Forge", Vector2(-1, 0))
-	_building(Vector2(103, -13), Vector2(8, 8), 9.0, Color(0.46, 0.48, 0.56), "Gatehouse", Vector2(0, 1))
+	_building(Vector2(103, -13), Vector2(8, 8), 9.0, Color(0.46, 0.48, 0.56), "Gatehouse", Vector2(0, 1), true)
 	_building(Vector2(-145, -122), Vector2(14, 12), 5.5, Color(0.85, 0.72, 0.35), "Beekeeper", Vector2(0, 1))
 	_building(Vector2(-145, 124), Vector2(16, 12), 7.0, Color(0.7, 0.3, 0.28), "Home", Vector2(0, -1))
 	_building(Vector2(428, -84), Vector2(16, 12), 6.5, Color(0.7, 0.32, 0.25), "Farm", Vector2(-1, 0))
@@ -514,21 +539,37 @@ func _build_named_buildings() -> void:
 	_building(Vector2(0, 153), Vector2(22, 30), 14.0, Color(0.72, 0.72, 0.78), "Church", Vector2(0, -1))
 	_box(Vector3(0, 17.0, 142), Vector3(8.0, 34.0, 8.0), _mat(Color(0.72, 0.72, 0.78)), self, false)
 	_mesh(_cylinder(0.0, 6.0, 12.0), Vector3(0, 40.0, 142), _roof)
+	_dress_named_buildings()
 	_box(Vector3(0, 30.0, 137.8), Vector3(3.0, 4.0, 0.3), _mat(Color(1.0, 0.8, 0.45), 2.5), self, false)
 
 
-## A blocky building with a snowy roof and candle-lit windows. `face` is the
-## side its door and sign are on; pass Vector2.ZERO for neither.
+## A house: walls, a stone footing, a pitched roof deep in snow, a chimney,
+## candle-lit windows and a door. `face` is the side its door is on (pass
+## Vector2.ZERO for none); a `label` makes it a named place with a glowing
+## door and a sign. `flat` keeps a flat roof (towers).
 func _building(center: Vector2, size: Vector2, height: float, color: Color, label: String = "",
-		face: Vector2 = Vector2.ZERO) -> void:
+		face: Vector2 = Vector2.ZERO, flat: bool = false) -> void:
 	_box(Vector3(center.x, height * 0.5, center.y), Vector3(size.x, height, size.y), _mat(color))
-	_box(Vector3(center.x, height + 0.3, center.y), Vector3(size.x + 1.0, 0.6, size.y + 1.0), _roof, self, false)
+	_plinths.append(Transform3D(Basis.IDENTITY.scaled(Vector3(size.x + 0.5, 0.7, size.y + 0.5)), Vector3(center.x, 0.35, center.y)))
+	if flat:
+		_box(Vector3(center.x, height + 0.3, center.y), Vector3(size.x + 1.0, 0.6, size.y + 1.0), _roof, self, false)
+	else:
+		_pitched_roof(center, size, height, color)
 	_add_windows(center, size * 0.5, height)
 	_keep_clear(center, size * 0.5 + Vector2(1, 1))
+	if label != "":
+		landmarks.append({"name": label, "center": center, "size": size, "color": color})
 	if face == Vector2.ZERO:
 		return
 	var reach := size.x * 0.5 if absf(face.x) > 0.5 else size.y * 0.5
 	var front := center + face * (reach + 0.08)
+	var turn := Basis(Vector3.UP, atan2(face.x, face.y))
+	if label == "":
+		# An ordinary front door with a little lamp beside it.
+		_doors.append(Transform3D(turn, Vector3(front.x, 1.25, front.y)))
+		var beside := front + Vector2(-face.y, face.x) * 1.2
+		_door_lamps.append(Transform3D(turn, Vector3(beside.x, 2.3, beside.y)))
+		return
 	var door_size := Vector3(0.2, 3.0, 2.2) if absf(face.x) > 0.5 else Vector3(2.2, 3.0, 0.2)
 	_box(Vector3(front.x, 1.5, front.y), door_size, _mat(Color(1.0, 0.72, 0.38), 1.8), self, false)
 	var board := Label3D.new()
@@ -540,6 +581,155 @@ func _building(center: Vector2, size: Vector2, height: float, color: Color, labe
 	board.position = Vector3(front.x + face.x * 0.3, minf(height - 1.0, 4.6), front.y + face.y * 0.3)
 	board.rotation.y = atan2(face.x, face.y)
 	add_child(board)
+
+
+## Two snowy slabs meeting at a ridge along the building's long side, a
+## gable in the wall colour under them, and a chimney.
+func _pitched_roof(center: Vector2, size: Vector2, height: float, color: Color) -> void:
+	var along_x := size.x >= size.y
+	var span := size.y if along_x else size.x
+	var length := size.x if along_x else size.y
+	var rise := clampf(span * 0.42, 2.2, 6.5)
+	var over := 0.8
+	var slope := atan2(rise, span * 0.5)
+	var run := span * 0.5 + over
+	var slab_len := run / cos(slope)
+	var place := Transform3D(Basis(Vector3.UP, PI * 0.5 if along_x else 0.0), Vector3(center.x, height, center.y))
+	for sgn: float in [-1.0, 1.0]:
+		var mid := Vector3(sgn * run * 0.5, rise - tan(slope) * run * 0.5 + 0.2, 0)
+		var tilt := Basis(Vector3(0, 0, 1), -sgn * slope).scaled_local(Vector3(slab_len, 0.45, length + 1.6))
+		_roof_slabs.append(place * Transform3D(tilt, mid))
+	_gables.append(place * Transform3D(Basis.IDENTITY.scaled(Vector3(span, rise, length - 0.05)), Vector3(0, rise * 0.5, 0)))
+	_gable_colors.append(color)
+	var at := Vector3(span * 0.22 * (1.0 if _rng.randf() > 0.5 else -1.0), rise * 0.75, length * _rng.randf_range(-0.3, 0.3))
+	var tall := rise * 0.7 + 1.0
+	_chimneys.append(place * Transform3D(Basis.IDENTITY.scaled(Vector3(1.0, tall, 1.0)), at))
+	_chimney_caps.append(place * Transform3D(Basis.IDENTITY.scaled(Vector3(1.3, 0.3, 1.3)), at + Vector3(0, tall * 0.5 + 0.15, 0)))
+
+
+# --- What makes each place itself ------------------------------------------------------------
+
+## A shop sign hanging out over the street: a bracket and a round board with
+## a picture on both sides (art/signs/<name>, or the item's own icon).
+func _sign(at: Vector2, face: Vector2, picture: Texture2D) -> void:
+	var out := Vector3(face.x, 0, face.y)
+	var base := Vector3(at.x, 4.3, at.y)
+	_box(base + out * 0.9, Vector3(0.14 + absf(face.x) * 1.8, 0.14, 0.14 + absf(face.y) * 1.8), _mat(Color(0.12, 0.13, 0.16)), self, false)
+	var board := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.0
+	disc.bottom_radius = 1.0
+	disc.height = 0.14
+	disc.radial_segments = 20
+	board.mesh = disc
+	board.material_override = _mat(Color(0.98, 0.94, 0.84), 0.5)
+	board.position = base + out * 1.4 + Vector3(0, -1.15, 0)
+	board.rotation = Vector3(PI / 2.0, atan2(face.x, face.y) + PI / 2.0, 0)
+	add_child(board)
+	if picture == null:
+		return
+	for sgn: float in [-1.0, 1.0]:
+		var sprite := Sprite3D.new()
+		sprite.texture = picture
+		sprite.pixel_size = 1.7 / picture.get_height()
+		sprite.shaded = false
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var across := Vector3(-face.y, 0, face.x)
+		sprite.position = board.position + across * 0.09 * sgn
+		sprite.rotation.y = atan2(across.x * sgn, across.z * sgn)
+		add_child(sprite)
+
+
+## A striped awning over a shop front.
+func _awning(front: Vector2, face: Vector2, width: float, color: Color) -> void:
+	var yaw := atan2(face.x, face.y)
+	for i in int(width / 1.0):
+		var across := (i - (int(width / 1.0) - 1) * 0.5) * 1.0
+		var p := front + face * 1.0 + Vector2(-face.y, face.x) * across
+		var strip := _box(Vector3(p.x, 3.5, p.y), Vector3(1.0, 0.16, 2.2), _mat(color if i % 2 == 0 else Color(0.97, 0.95, 0.9)), self, false, yaw)
+		strip.rotation.x = 0.35
+
+
+func _dress_named_buildings() -> void:
+	var dark := _mat(Color(0.12, 0.13, 0.16))
+	var red := _mat(Color(0.85, 0.15, 0.15), 0.8)
+	# Clinic: a red cross over the door.
+	_box(Vector3(-88, 5.6, 9.9), Vector3(2.6, 2.6, 0.2), _mat(Color(0.98, 0.98, 0.98), 0.4), self, false)
+	_box(Vector3(-88, 5.6, 9.8), Vector3(2.0, 0.6, 0.2), red, self, false)
+	_box(Vector3(-88, 5.6, 9.8), Vector3(0.6, 2.0, 0.2), red, self, false)
+	_sign(Vector2(-80, 10), Vector2(0, -1), Art.item(&"bandage"))
+	# Shops round the square: awnings and hanging signs.
+	_awning(Vector2(-22, -33), Vector2(0, 1), 12.0, Color(0.25, 0.45, 0.8))
+	_sign(Vector2(-29, -33), Vector2(0, 1), Art.item(&"tissues"))
+	for x: float in [-27.0, -17.0]:  # barrels outside the general store
+		_mesh(_cylinder(0.7, 0.7, 1.4), Vector3(x, 0.7, -31.6), _wood)
+	_awning(Vector2(22, 33), Vector2(0, -1), 12.0, Color(0.8, 0.25, 0.25))
+	_sign(Vector2(29, 33), Vector2(0, -1), Art.item(&"cocoa"))
+	for x: float in [16.0, 28.0]:  # cafe tables
+		_mesh(_cylinder(0.9, 0.9, 0.12), Vector3(x, 1.0, 30.6), _roof)
+		_mesh(_cylinder(0.12, 0.12, 1.0), Vector3(x, 0.5, 30.6), dark)
+	_awning(Vector2(-22, 33), Vector2(0, -1), 12.0, Color(0.2, 0.6, 0.35))
+	_sign(Vector2(-29, 33), Vector2(0, -1), Art.item(&"tonic"))
+	# Bakery: a pink awning and a big oven chimney, glowing.
+	_awning(Vector2(52, 10), Vector2(0, -1), 14.0, Color(0.95, 0.6, 0.7))
+	_sign(Vector2(60, 10), Vector2(0, -1), Art.sign(&"bakery"))
+	_box(Vector3(59, 6.0, 22), Vector3(2.6, 12.0, 2.6), _mat(Color(0.6, 0.3, 0.25)), self, false)
+	_box(Vector3(59, 12.2, 22), Vector3(3.0, 0.5, 3.0), _roof, self, false)
+	# Forge: a glowing hearth in the wall, an anvil outside, a stone stack.
+	_box(Vector3(-52.2, 1.7, 68), Vector3(0.3, 2.6, 5.0), _mat(Color(1.0, 0.45, 0.1), 3.5), self, false)
+	_sign(Vector2(-52, 62), Vector2(-1, 0), Art.sign(&"forge"))
+	_box(Vector3(-55, 0.5, 73), Vector3(0.8, 1.0, 0.8), _wood, self, false)
+	_box(Vector3(-55, 1.2, 73), Vector3(1.6, 0.5, 0.7), dark, self, false)
+	_box(Vector3(-40, 5.5, 64), Vector3(2.4, 11.0, 2.4), _stone, self, false)
+	var hearth := OmniLight3D.new()
+	hearth.position = Vector3(-54, 2.0, 68)
+	hearth.light_color = Color(1.0, 0.5, 0.2)
+	hearth.light_energy = 2.5
+	hearth.omni_range = 12.0
+	add_child(hearth)
+	# Gatehouse: battlements.
+	for dx: float in [-3.4, 0.0, 3.4]:
+		for dz: float in [-3.4, 3.4]:
+			_box(Vector3(103 + dx, 10.1, -13 + dz), Vector3(1.6, 1.4, 1.6), _stone, self, false)
+	for dz: float in [0.0]:
+		for dx: float in [-3.4, 3.4]:
+			_box(Vector3(103 + dx, 10.1, -13 + dz), Vector3(1.6, 1.4, 1.6), _stone, self, false)
+	# Beekeeper: hives in the garden, each under a cap of snow.
+	_sign(Vector2(-139, -116), Vector2(0, 1), Art.item(&"honey"))
+	for x: float in [-158.0, -155.0, -152.0]:
+		for i in 3:
+			_mesh(_cylinder(0.75 - i * 0.12, 0.85 - i * 0.12, 0.6), Vector3(x, 0.3 + i * 0.6, -112), _mat(Color(0.95, 0.72, 0.2)))
+		_mesh(_cylinder(0.0, 0.6, 0.5), Vector3(x, 2.05, -112), _roof)
+		_box(Vector3(x, 0.45, -111.2), Vector3(0.3, 0.2, 0.1), dark, self, false)
+	# Home: a wreath on the door and a snowman in the garden.
+	var wreath := TorusMesh.new()
+	wreath.inner_radius = 0.45
+	wreath.outer_radius = 0.8
+	var wreath_at := MeshInstance3D.new()
+	wreath_at.mesh = wreath
+	wreath_at.material_override = _mat(Color(0.1, 0.4, 0.2))
+	wreath_at.position = Vector3(-145, 2.2, 117.75)
+	wreath_at.rotation.x = PI / 2.0
+	add_child(wreath_at)
+	_box(Vector3(-145, 2.9, 117.6), Vector3(0.6, 0.35, 0.2), red, self, false)
+	var snow_ball := SphereMesh.new()
+	snow_ball.radius = 0.5
+	snow_ball.height = 1.0
+	for i in 3:
+		var r := 1.9 - i * 0.5
+		var ball := MeshInstance3D.new()
+		ball.mesh = snow_ball
+		ball.scale = Vector3(r, r, r)
+		ball.position = Vector3(-157, 0.8 + i * 1.15, 114)
+		ball.material_override = _roof
+		add_child(ball)
+	_mesh(_cylinder(0.0, 0.12, 0.6), Vector3(-157, 3.1, 113.5), _mat(Color(1.0, 0.5, 0.1)))
+	_mesh(_cylinder(0.35, 0.35, 0.5), Vector3(-157, 3.8, 114), dark)
+	_mesh(_cylinder(0.55, 0.55, 0.06), Vector3(-157, 3.55, 114), dark)
+	# Farm: a silo by the barn.
+	_mesh(_cylinder(3.0, 3.0, 12.0), Vector3(446, 6.0, -72), _mat(Color(0.75, 0.72, 0.68)))
+	_mesh(_cylinder(0.0, 3.4, 3.0), Vector3(446, 13.5, -72), _roof)
 
 
 func _add_windows(center: Vector2, half: Vector2, height: float) -> void:
@@ -598,7 +788,7 @@ func _row(from: Vector2, to: Vector2, side: Vector2, road_half: float) -> void:
 		var center := from + along * (t + width * 0.5) + side * (road_half + 2.0 + depth * 0.5)
 		var size := Vector2(width, depth) if absf(along.x) > 0.5 else Vector2(depth, width)
 		if _is_free(center, size * 0.5 + Vector2(1.5, 1.5)):
-			_building(center, size, height, palette[_rng.randi() % palette.size()])
+			_building(center, size, height, palette[_rng.randi() % palette.size()], "", -side)
 		t += width + _rng.randf_range(1.5, 5.0)
 
 
@@ -632,7 +822,14 @@ func _build_rings() -> void:
 		var dir: Vector2 = FIGURE_DIR.get(patient.location_ring_id, Vector2(0, -1))
 		var at: Vector2 = RING_POS[patient.location_ring_id] + dir.normalized() * 7.4
 		var ground := 1.2 if patient.location_ring_id == &"square_stage" else 0.0
-		_figure(Vector3(at.x, ground, at.y), patient.color, self)
+		if Art.body(patient.id, false) != null:
+			var figure := PaperFigure.new()
+			figure.person = patient.id
+			figure.position = Vector3(at.x, ground, at.y)
+			add_child(figure)
+			_figures[patient.id] = figure
+		else:
+			_figure(Vector3(at.x, ground, at.y), patient.color, self)
 	var home := Ring.new()
 	home.kind = Ring.Kind.HOME
 	home.title = "Home"
@@ -741,20 +938,42 @@ func _build_multimeshes() -> void:
 	var bulb := BoxMesh.new()
 	bulb.size = Vector3(0.5, 0.6, 0.5)
 	_multimesh(bulb, _mat(Color(1.0, 0.82, 0.5), 3.2), _lamp_bulbs)
+	var unit := BoxMesh.new()
+	unit.size = Vector3.ONE
+	_multimesh(unit, _roof, _roof_slabs)
+	_multimesh(unit, _mat(Color(0.55, 0.3, 0.26)), _chimneys)
+	_multimesh(unit, _roof, _chimney_caps)
+	_multimesh(unit, _stone, _plinths)
+	var gable := PrismMesh.new()
+	gable.size = Vector3.ONE
+	var gable_mat := StandardMaterial3D.new()
+	gable_mat.vertex_color_use_as_albedo = true
+	gable_mat.vertex_color_is_srgb = true
+	gable_mat.roughness = 0.9
+	_multimesh(gable, gable_mat, _gables, _gable_colors)
+	var door := BoxMesh.new()
+	door.size = Vector3(1.6, 2.5, 0.3)
+	_multimesh(door, _mat(Color(0.36, 0.2, 0.12)), _doors)
+	var door_lamp := BoxMesh.new()
+	door_lamp.size = Vector3(0.3, 0.4, 0.3)
+	_multimesh(door_lamp, _mat(Color(1.0, 0.82, 0.5), 3.2), _door_lamps)
 	_multimesh(_cylinder(0.3, 0.38, 2.0), _wood, _trunks)
 	_multimesh(_cylinder(0.0, 2.2, 5.6), _mat(Color(0.09, 0.26, 0.16)), _firs)
 	_multimesh(_cylinder(0.0, 0.95, 2.4), _roof, _fir_caps)
 
 
-func _multimesh(mesh: Mesh, mat: Material, xforms: Array[Transform3D]) -> void:
+func _multimesh(mesh: Mesh, mat: Material, xforms: Array[Transform3D], colors: Array[Color] = []) -> void:
 	if xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = not colors.is_empty()
 	mm.mesh = mesh
 	mm.instance_count = xforms.size()
 	for i in xforms.size():
 		mm.set_instance_transform(i, xforms[i])
+		if i < colors.size():
+			mm.set_instance_color(i, colors[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = mat
@@ -772,8 +991,6 @@ func _on_world_changed(id: StringName, _tick: int) -> void:
 			continue
 		var at := ring_position(patient.location_ring_id)
 		_burst(at + Vector3(0, 2.0, 0), Color(1.0, 0.85, 0.4), 5.0, 90)
-		if patient.world_change_text != "":
-			Events.message.emit("", patient.world_change_text, Color(1.0, 0.85, 0.4))
 	if id == &"lantern_path":
 		var colors: Array[Color] = [Color(1.0, 0.3, 0.3), Color(0.4, 1.0, 0.5), Color(1.0, 0.9, 0.4)]
 		for i in 3:

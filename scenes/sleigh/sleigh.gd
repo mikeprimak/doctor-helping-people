@@ -1,9 +1,10 @@
 class_name Sleigh
 extends CharacterBody3D
-## The doctor's horse-drawn sleigh (design doc §3): a custom arcade controller.
-## Horse and sleigh are one body; the horse is visual only. All movement is in
-## _physics_process at the fixed tick, so the same inputs always give the same
-## run. Tuning values are the exported variables below.
+## The doctor's horse-drawn sleigh. The horse is what the player drives: an
+## easy, forgiving arcade controller. The sled behind it is towed, and swings,
+## leans and bounces on its own (see SleighVisual), so the pair looks and
+## feels like a loose physical thing without ever being hard to steer.
+## Tuning values are the exported variables below.
 
 signal bumped(strength: float)
 signal landed(strength: float)
@@ -22,13 +23,19 @@ signal landed(strength: float)
 @export var reverse_acceleration := 8.0
 
 @export_group("Steering")
-@export var steer_rate_low := 2.6
-@export var steer_rate_high := 1.6
+@export var steer_rate_low := 1.9
+@export var steer_rate_high := 1.15
 ## Turn-rate multiplier while drifting.
 @export var drift_steer_boost := 1.35
-## How fast the steering input eases in (smooths keyboard taps).
-@export var steer_smoothing := 8.0
-## Below this speed the sleigh turns less; it cannot spin on the spot.
+## How fast the steering eases in when a turn key is pressed (per second).
+## Low is gentle: a tap is a nudge, a hold builds to a full turn.
+@export var steer_smoothing := 4.0
+## How fast it lets go again when the key is released.
+@export var steer_release := 9.0
+## Share of the turn rate the horse still has standing still, so it can turn
+## on the spot and away from a wall it is nose-first against.
+@export var steer_standing := 0.7
+## Speed at which steering reaches full strength.
 @export var steer_full_speed := 4.0
 ## Share of steering left while airborne.
 @export var air_steer := 0.3
@@ -77,6 +84,7 @@ var air_time := 0.0
 var steer := 0.0
 var forward_speed := 0.0
 var side_speed := 0.0
+var yaw_rate := 0.0  ## radians per second, for the towed sled
 
 var _hv := Vector3.ZERO  ## horizontal velocity; the vertical part is derived
 var _vy := 0.0
@@ -126,6 +134,9 @@ func teleport(at: Vector3, yaw: float) -> void:
 	forward_speed = 0.0
 	side_speed = 0.0
 	steer = 0.0
+	yaw_rate = 0.0
+	if _visual != null:
+		_visual.settle()
 	reset_physics_interpolation()
 
 
@@ -141,7 +152,9 @@ func _physics_process(dt: float) -> void:
 		steer_in = Input.get_action_strength(&"steer_right") - Input.get_action_strength(&"steer_left")
 		want_boost = Input.is_action_pressed(&"boost")
 		want_drift = Input.is_action_pressed(&"drift")
-	steer = move_toward(steer, steer_in, steer_smoothing * dt)
+	# Easing in is slow (gentle), letting go and reversing the turn are quick.
+	var easing := steer_smoothing if absf(steer_in) > absf(steer) and steer_in * steer >= 0.0 else steer_release
+	steer = move_toward(steer, steer_in, easing * dt)
 
 	var grounded := is_on_floor()
 	if grounded:
@@ -182,11 +195,12 @@ func _physics_process(dt: float) -> void:
 	var rate := lerpf(steer_rate_low, steer_rate_high, clampf(absf(forward_speed) / cruise_speed, 0.0, 1.0))
 	if drifting:
 		rate *= drift_steer_boost
-	var authority := clampf(_hv.length() / steer_full_speed, 0.0, 1.0)
+	var authority := lerpf(steer_standing, 1.0, clampf(_hv.length() / steer_full_speed, 0.0, 1.0))
 	if not grounded:
 		authority *= air_steer
 	var travel_sign := -1.0 if forward_speed < -0.5 else 1.0
-	rotate_y(-steer * rate * authority * travel_sign * dt)
+	yaw_rate = -steer * rate * authority * travel_sign
+	rotate_y(yaw_rate * dt)
 
 	var fwd := -global_transform.basis.z
 	var right := global_transform.basis.x
