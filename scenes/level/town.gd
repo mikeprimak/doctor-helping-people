@@ -105,6 +105,7 @@ var rings: Dictionary = {}  ## ring id -> Ring
 var landmarks: Array[Dictionary] = []
 var _figures: Dictionary = {}  ## patient id -> PaperFigure
 var townsfolk: Townsfolk
+var smoke: ChimneySmoke
 
 var _zones: Array[Zone] = []
 var _clear: Array[Zone] = []
@@ -161,6 +162,7 @@ func _ready() -> void:
 	_build_lamps()
 	_build_trees()
 	_build_multimeshes()
+	_build_smoke()
 	_batch_static()
 	Events.world_changed.connect(_on_world_changed)
 	Events.patient_treated.connect(_on_patient_treated)
@@ -1075,6 +1077,16 @@ func _folk_spot(p: Vector2, check_clear: bool = true) -> bool:
 		if not roads.has(z) and z.contains(p.x, p.y):
 			return false
 	return true
+
+
+func _build_smoke() -> void:
+	var tops: Array[Vector3] = []
+	for cap in _chimney_caps:
+		tops.append(cap.origin)
+	smoke = ChimneySmoke.new()
+	smoke.name = "ChimneySmoke"
+	add_child(smoke)
+	smoke.setup(tops)
 
 
 # --- Lamps and trees ------------------------------------------------------------------------------

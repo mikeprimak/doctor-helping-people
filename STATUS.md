@@ -180,6 +180,8 @@ The town has ordinary people and animals in it now (`scenes/level/townsfolk.gd`,
 - `bark` and `meow` sounds are already called; drop `audio/sfx/bark.ogg` / `meow.ogg` in and they play.
 - Dev switch `--nofolk` removes them, for comparing frame rates.
 
+**Chimney smoke** (`scenes/level/chimney_smoke.gd`): a faint wisp from one chimney in three, and only the 10 smoking chimneys nearest the camera puff at all. Every puff is one instanced draw; frame rate matched `--nosmoke` within noise.
+
 **Winning screen** (`scenes/ui/celebration.gd`): after everyone is helped and the doctor gets home, a full-screen celebration with confetti, the happy doctor hopping, the eight helped faces popping in with chimes, the night's time, and Play again. Screenshot it with `--shot=... --win`.
 
 ## What is built, file by file

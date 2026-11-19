@@ -445,6 +445,8 @@ func _switches() -> void:
 	for a in user:
 		if a.begins_with("--scale="):
 			get_viewport().scaling_3d_scale = a.trim_prefix("--scale=").to_float()
+	if "--nosmoke" in user and main.town.smoke != null:
+		main.town.smoke.queue_free()
 	if "--nofolk" in user and main.town.townsfolk != null:
 		main.town.townsfolk.queue_free()
 	if "--nolights" in user:
