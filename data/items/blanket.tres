@@ -6,4 +6,5 @@
 script = ExtResource("1_lb34j")
 id = &"blanket"
 display_name = "Warm Blanket"
+given_name = "a warm blanket"
 color = Color(0.8, 0.22, 0.22, 1)

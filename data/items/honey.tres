@@ -6,4 +6,5 @@
 script = ExtResource("1_gq1fx")
 id = &"honey"
 display_name = "Honey"
+given_name = "a pot of honey"
 color = Color(1, 0.75, 0.15, 1)

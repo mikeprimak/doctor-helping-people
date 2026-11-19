@@ -122,6 +122,8 @@ func _ready() -> void:
 		fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(fill)
 
+	if kind == Kind.SHOP:
+		Events.item_picked.connect(_on_item_picked)
 	Events.call_list_changed.connect(refresh)
 	Events.world_changed.connect(_on_world_changed)
 	refresh()
@@ -129,6 +131,15 @@ func _ready() -> void:
 
 func _on_world_changed(_id: StringName, _tick: int) -> void:
 	refresh()
+
+
+## Picked up: the floating item leaps and swells, then settles.
+func _on_item_picked(item: ItemData, _tick: int) -> void:
+	if shop == null or item != shop.item or _item == null:
+		return
+	var tween := create_tween()
+	tween.tween_property(_item, "scale", Vector3.ONE * 2.6, 0.12)
+	tween.tween_property(_item, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 ## Work out from the run state whether this ring is live.

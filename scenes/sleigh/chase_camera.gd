@@ -11,6 +11,9 @@ extends Node3D
 @export var look_height := 1.8
 @export var follow := 12.0
 @export var turn := 3.5
+## How far the camera draws; the haze has swallowed everything by then.
+const VIEW_DISTANCE := 300.0
+
 @export var base_fov := 68.0
 @export var speed_fov := 14.0
 ## How far ahead of the sleigh the camera aims, in seconds of travel.
@@ -43,7 +46,7 @@ func _ready() -> void:
 	add_child(_arm)
 	camera = Camera3D.new()
 	camera.fov = base_fov
-	camera.far = 900.0
+	camera.far = VIEW_DISTANCE
 	_arm.add_child(camera)
 	camera.make_current()
 

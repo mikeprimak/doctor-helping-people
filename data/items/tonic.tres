@@ -6,4 +6,5 @@
 script = ExtResource("1_v710t")
 id = &"tonic"
 display_name = "Peppermint Tonic"
+given_name = "a bottle of peppermint tonic"
 color = Color(0.3, 0.8, 0.5, 1)

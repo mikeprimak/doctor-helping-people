@@ -32,6 +32,10 @@ func _ready() -> void:
 	sleigh.rotation.y = Town.START_YAW
 	sleigh.surface_query = town.surface_at
 	add_child(sleigh)
+	var horse_sounds := SleighAudio.new()
+	horse_sounds.name = "SleighAudio"
+	horse_sounds.sleigh = sleigh
+	sleigh.add_child(horse_sounds)
 
 	camera = ChaseCamera.new()
 	camera.name = "ChaseCamera"
@@ -81,39 +85,47 @@ func _restart() -> void:
 	get_tree().reload_current_scene()
 
 
-## Night that is beautiful, not scary: deep blue sky, cool moonlight, and
-## glow so every window, lantern and bulb blooms warm.
+## Night as the eye sees it: moonlight is pale, cool and drains colour
+## from everything, and only the lanterns, windows and hearths are warm and
+## saturated. The distance sinks into a blue haze (which also lets the
+## camera stop drawing at VIEW_DISTANCE without a visible edge).
 func _build_night() -> void:
+	var haze := Color(0.07, 0.09, 0.15)
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.02, 0.04, 0.14)
-	sky_mat.sky_horizon_color = Color(0.1, 0.16, 0.36)
-	sky_mat.ground_bottom_color = Color(0.05, 0.07, 0.16)
-	sky_mat.ground_horizon_color = Color(0.1, 0.16, 0.36)
+	sky_mat.sky_top_color = Color(0.015, 0.022, 0.06)
+	sky_mat.sky_horizon_color = haze
+	sky_mat.ground_bottom_color = Color(0.03, 0.04, 0.07)
+	sky_mat.ground_horizon_color = haze
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.36, 0.44, 0.72)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_color = Color(0.4, 0.45, 0.58)
+	env.ambient_light_energy = 0.15  # this renderer lights brightly; low numbers read as night
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.9
-	env.glow_bloom = 0.12
+	# No glow pass: it cost a quarter of the frame on the Intel GPU. The town
+	# draws its own halos and pools of lamplight (Town._build_lantern_light).
+	env.glow_enabled = false
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.1, 0.15, 0.32)
-	env.fog_density = 0.0022
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = haze
+	env.fog_depth_begin = 60.0
+	env.fog_depth_end = ChaseCamera.VIEW_DISTANCE - 20.0
+	env.fog_depth_curve = 1.6
+	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-52, 35, 0)
-	moon.light_color = Color(0.62, 0.72, 1.0)
-	moon.light_energy = 0.55
+	moon.light_color = Color(0.72, 0.8, 1.0)
+	moon.light_energy = 0.24
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 120.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS  # 4 splits draws every caster 4 times
+	moon.directional_shadow_max_distance = 90.0
 	add_child(moon)
 
 

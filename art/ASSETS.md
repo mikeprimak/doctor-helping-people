@@ -7,7 +7,7 @@ The horse, sleigh, doctor and buildings are 3D and built in code. They are not o
 ## How to make them
 
 1. **Make the style anchor first.** Generate the Baker's "poorly" figure (F11 below) until one looks right. Every later prompt uses that image as its style reference (`--sref <its URL>` in Midjourney), which is what keeps 50 pictures looking like one game.
-2. **For a person's second picture, also reference their first** (Midjourney's character reference: `--cref` in v6, omni reference `--oref` in v7 — check the name in the version you use), so the Baker poorly and the Baker happy are the same man.
+2. **For a person's second picture, start from their first**, so the Baker poorly and the Baker happy are the same man. V8 has no character or omni reference. Open the first picture, click **Edit**, and type the new pose. If Edit can't change the pose enough, put the first picture in the **Image Prompt** slot next to the style reference and use the full prompt.
 3. **Cut-outs go on a plain magenta background.** Midjourney cannot make transparent images. Flat magenta appears nowhere in a winter palette, so it can be removed cleanly. Save the raw images in `art/raw/` under the file names below and I will cut them out, crop the faces for the list and map, and put them in place.
 4. **Story stills need no cutting out.** Save them straight into `art/cards/`.
 
@@ -107,9 +107,9 @@ One before and one after for each person: a single still of them where they live
 | S14 | `clara_after.png` | singing on the church steps, musical notes everywhere, the church windows glowing |
 | S15 | `pip_before.png` | sitting on the frozen pond with skates in the air, holding a knee, a duck skating past looking smug |
 | S16 | `pip_after.png` | on a bench by the pond with a bandaged knee, sipping cocoa and waving |
-| S17 | `intro.png` | a doctor in a top hat and red scarf setting out in a red horse-drawn sleigh from a snowy cottage at dusk, his family waving from the door |
+| S17 | `intro.png` | the doctor, a woman with long brown hair in a top hat and red scarf, setting out in a red horse-drawn sleigh from a snowy cottage at dusk, her family waving from the door |
 | S18 | `home_before.png` | a family at a glowing cottage window on Christmas Eve, children in pyjamas, a stocking on the mantel, looking out into the snow |
-| S19 | `ending.png` | the doctor arriving home in his sleigh, children running out into the snow to hug him, the whole town lit up behind, midnight |
+| S19 | `ending.png` | the doctor (the same woman with long brown hair, top hat, red scarf) arriving home in her sleigh, children running out into the snow to hug her, the whole town lit up behind, midnight |
 
 ## E. Extras, when the rest is done
 
@@ -117,6 +117,20 @@ One before and one after for each person: a single still of them where they live
 |---|---|---|
 | E1–E3 | `caroler1_body.png` … `caroler3_body.png` | three carolers (a man in a red coat, a woman in a green coat, a child in a blue coat), each holding a song book and a candle, singing. Tall cut-outs like section C. |
 | E4 | `title.png` | title-screen backdrop: the snowy town at night from a hill, church steeple, castle, lit windows, the sleigh on the road. Wide (`--ar 16:9`). |
+
+## F. Townsfolk and animals — optional swaps, cut-outs
+
+These already exist as code-drawn placeholders in the same sticker style (`tools/make_art.py`), so the game does not need them. A `.png` of the same name replaces one. People go in `art/people/`, animals in `art/animals/`. Townsfolk are never poorly: one calm picture and one waving picture each. Animals are side on, **facing right** (the game flips them).
+
+| File | What |
+|---|---|
+| `art/townsfolk/tf_00_calm_body.png` … `tf_83_*` | 84 generated townspeople, each different; replace any one by name (look at the SVG to see who it is) |
+| `art/townsfolk/twin_girls_*`, `twin_boys_*` | the two sets of twins |
+| `dog_brown.png` / `dog_brown_run.png` | a floppy-eared brown dog with a red collar, standing / bounding |
+| `dog_spotty.png` / `dog_spotty_run.png` | a white dog with black patches and a blue collar, standing / bounding |
+| `cat_ginger.png` / `cat_ginger_run.png` | a ginger tabby cat, sitting / running |
+| `cat_grey.png` / `cat_grey_run.png` | a grey tabby cat, sitting / running |
+| `horse_chestnut.png`, `horse_grey.png` | a farm horse wearing a winter blanket, standing side on |
 
 ## Count
 

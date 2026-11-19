@@ -23,6 +23,16 @@ static func body(id: StringName, happy: bool) -> Texture2D:
 	return _find("res://art/people/%s_%s_body" % [id, "happy" if happy else "sick"])
 
 
+## A townsperson's standing figure (art/townsfolk/<id>_calm_body or _wave_body).
+static func townsfolk(id: StringName, waving: bool) -> Texture2D:
+	return _find("res://art/townsfolk/%s_%s_body" % [id, "wave" if waving else "calm"])
+
+
+## An animal, side on and facing right (art/animals/<name> or <name>_run).
+static func animal(name: StringName, running: bool = false) -> Texture2D:
+	return _find("res://art/animals/%s%s" % [name, "_run" if running else ""])
+
+
 ## A picture for a shop's hanging sign (art/signs/<name>).
 static func sign(name: StringName) -> Texture2D:
 	return _find("res://art/signs/%s" % name)

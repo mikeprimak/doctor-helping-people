@@ -6,4 +6,5 @@
 script = ExtResource("1_fhnjs")
 id = &"bandage"
 display_name = "Bandage"
+given_name = "a bandage"
 color = Color(0.95, 0.95, 0.95, 1)

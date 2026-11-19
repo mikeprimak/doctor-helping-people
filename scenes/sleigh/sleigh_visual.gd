@@ -1,6 +1,6 @@
 class_name SleighVisual
 extends Node3D
-## The horse, the sled and the doctor, built in code from rounded shapes. The sled is simulated as a towed
+## The horse, the sled and the doctor (a woman with shoulder-length brown hair), built in code from rounded shapes. The sled is simulated as a towed
 ## thing on springs: it trails the hitch like a trailer (and fishtails when
 ## grip is low), leans out of turns, squats when the horse pulls, noses down
 ## under braking and bounces on landings and bumps. The horse leans and looks
@@ -21,6 +21,7 @@ var _puff: CPUParticles3D
 var _sparkle: CPUParticles3D
 var _doctor: Node3D
 var _scarf: Node3D
+var _hair: Node3D
 var _tail: Node3D
 var _phase := 0.0
 var _pitch := 0.0
@@ -54,7 +55,7 @@ func _ready() -> void:
 	var coat := _mat(Color(0.13, 0.18, 0.36))
 	var skin := _mat(Color(0.96, 0.78, 0.64))
 	var black := _mat(Color(0.07, 0.07, 0.1))
-	var grey := _mat(Color(0.82, 0.82, 0.86))
+	var hair := _mat(Color(0.4, 0.22, 0.1))
 	var lamp_glow := _mat(Color(1.0, 0.8, 0.4), 3.0)
 	_runner_mat = _mat(Color(0.72, 0.74, 0.8))
 	_runner_mat.metallic = 0.8
@@ -147,10 +148,20 @@ func _ready() -> void:
 		_tube(_doctor, Vector3(x * 0.8, 0.42, -1.25), 0.012, 1.6, leather, Vector3(PI / 2.0 - 0.05, 0, 0))
 	_ball(_doctor, Vector3(0, 1.0, 0), Vector3(0.4, 0.42, 0.4), skin)
 	_ball(_doctor, Vector3(0, 0.98, -0.2), Vector3(0.08, 0.08, 0.1), _mat(Color(0.95, 0.6, 0.55)))
-	_ball(_doctor, Vector3(0, 0.92, -0.17), Vector3(0.22, 0.07, 0.1), grey)  # moustache
+	_ball(_doctor, Vector3(0, 0.91, -0.18), Vector3(0.1, 0.04, 0.06), _mat(Color(0.85, 0.3, 0.35)))  # a smile
+	for x: float in [-0.13, 0.13]:
+		_ball(_doctor, Vector3(x, 0.95, -0.16), Vector3(0.09, 0.07, 0.05), _mat(Color(1.0, 0.62, 0.62)))  # rosy cheeks
 	for x: float in [-0.08, 0.08]:
 		_ball(_doctor, Vector3(x, 1.04, -0.18), Vector3(0.045, 0.055, 0.03), black)
-	_ball(_doctor, Vector3(0, 1.0, 0.06), Vector3(0.43, 0.3, 0.36), grey)  # hair under the hat
+	# Shoulder-length brown hair: round the head under the hat, a short lock
+	# at each side, and a bob at the back that flutters out with speed.
+	_ball(_doctor, Vector3(0, 1.03, 0.05), Vector3(0.47, 0.42, 0.44), hair)
+	for x: float in [-0.2, 0.2]:
+		_pill(_doctor, Vector3(x, 0.9, -0.04), 0.075, 0.3, hair)
+	_hair = Node3D.new()
+	_hair.position = Vector3(0, 1.02, 0.17)
+	_doctor.add_child(_hair)
+	_ball(_hair, Vector3(0, -0.14, 0.04), Vector3(0.48, 0.4, 0.2), hair)
 	_tube(_doctor, Vector3(0, 1.2, 0), 0.3, 0.04, black)
 	_tube(_doctor, Vector3(0, 1.4, 0), 0.19, 0.38, black, Vector3.ZERO, 0.2)
 	_tube(_doctor, Vector3(0, 1.27, 0), 0.2, 0.08, red)
@@ -337,6 +348,8 @@ func animate(dt: float, sleigh: Sleigh) -> void:
 	# Scarf and tail stream out behind with speed.
 	var stream := clampf(speed / 20.0, 0.0, 1.0)
 	_scarf.rotation.x = lerpf(_scarf.rotation.x, 1.1 - stream * 1.05 + sin(_phase * 1.7) * 0.12 * stream, ease)
+	_hair.rotation.x = lerpf(_hair.rotation.x, -(0.04 + stream * 0.5 + sin(_phase * 1.5) * 0.08 * stream), ease)
+	_hair.rotation.z = lerpf(_hair.rotation.z, _roll * 1.2 + _swing_v * 0.1, ease)
 	_scarf.rotation.y = lerpf(_scarf.rotation.y, _swing_v * 0.15 + sin(_phase * 1.1) * 0.2 * stream, ease)
 	_tail.rotation.x = lerpf(_tail.rotation.x, -(0.45 + stream * 0.8 + sin(_phase * 1.3) * 0.15), ease)
 	_tail.rotation.z = sin(_phase * 0.7) * 0.2

@@ -41,7 +41,37 @@ Screenshots (a window opens briefly):
         --top=420 for a straight-down map 420 m across
 ```
 
+Frame rate (a window opens; drives through town, square, south road and forest):
+
+```
+... --path . -- --fps [--novsync]          avg fps, worst frames, draw calls, render CPU/GPU ms per area
+        switches for finding costs or trying looks: --noglow --noshadow --nosnow --nolights --nofog --moon=0.3 --amb=0.2
+        (the light switches also work with --shot)
+```
+
+On the Intel UHD 630 this measured ~86-95 fps uncapped on 19 November 2026 (GPU ~10 ms). The engine's glow pass cost ~4 ms, so it is off: lamp halos and pools of light on the snow are drawn by the town instead. Lighting numbers on this renderer read much brighter than they look in the editor's Forward+ preview.
+
 If scripts with a new `class_name` are added outside the editor, run `... --headless --path . --import` once so Godot registers them.
+
+## Sound
+
+Sounds live in `audio/sfx/<id>.ogg` and play by name (`scripts/autoload/sfx.gd`; per-sound loudness in its `VOLUME` table). The originals Mike downloaded are kept in `sfx/` (ignored by Godot via `.gdignore`); they were converted and renamed with ffmpeg on 19 November 2026.
+
+| id | from | plays |
+|---|---|---|
+| hooves | horse-galloping (trimmed to loop between hoofbeats) | loops while moving, faster and louder with speed, quiet in the air (`scenes/sleigh/sleigh_audio.gd`) |
+| neigh, neigh_short | horse-neigh x2 | boosting (at most every 4 s), and setting off at the start |
+| snort | horse-snort | the horse tiring, or a hard bump |
+| pickup | item-pick-up | an item picked up |
+| hint | harp alert | meeting someone who needs help |
+| treated | treated | someone helped |
+| world_change | world-change | a world change happening |
+| home_call | glockenspiel treasure | everyone helped, time to go home |
+| home | ambient flute | home: the ending |
+| card | bubble pop (leading silence trimmed) | closing a story card |
+| bells | sleigh-bells-shaking (0.5-7.8 s, crossfaded into a loop, levelled) | loops with speed, keeps ringing in jumps |
+| runners | sledding-on-snow (1-14.5 s, crossfaded loop, levelled) | loops with speed, louder drifting, silent in the air |
+| reins | reins (one crack cut out at 1.38 s) | every boost (neigh on about half of them) |
 
 ## Controls
 
@@ -70,6 +100,8 @@ While paused: Enter or Start resumes, Backspace or B restarts the night. On the 
 - The river runs down the east side. The drawbridge is on Main Street; the old humped bridge is at the far south end.
 - The forest road winds east from the drawbridge to Maple Farm. The lantern path is the straight way back, over its own little bridge to the North Road.
 - Ring positions are the `RING_POS` table at the top of `scenes/level/town.gd`.
+- **Bigger town (18 November 2026).** The streets are about 1.75 times longer (town about 700 m across, farm about 1 km from home); each place keeps its own size. The Cafe moved to the South Road and the Apothecary to the North Road, so only the General Store is left on the square.
+- **Forest loop.** A loop road leaves the forest road and swings south through the trees, rejoining it near the farm, with a jump and an icy patch. Four empty clearings sit beside it, each marked by a lantern post (`FOREST_CLEARINGS` in `town.gd`); a forest scene goes in `_build_forest_scene()`. About 64 fps on this machine after the change (71 before).
 
 ## Second session, 18 November 2026
 
@@ -92,6 +124,12 @@ Later the same day, after Mike played it ("it's good") and chose the look: **pap
 - **People are paper cut-outs** standing in the snow (`scenes/level/paper_figure.gd`), drooping while poorly and bouncing once helped; items are floating pictures. Both use the placeholder art until real art arrives. The carolers are still box people.
 - **`art/ASSETS.md` is the asset list and prompt sheet** for the image generator: 45 pictures, the shared style, and where each file goes. Raw cut-out images go in `art/raw/` on a magenta background for me to cut out.
 - New screenshot option: `--look=degrees,distance,height` for a close look at the sleigh.
+
+Third round, same day (Mike):
+
+- **Big words on screen after a card closes**, while you drive away: the to-do ("Bring the Mother a warm blanket for her baby...") after meeting someone, "Person Helped! ... Hooray!" after helping them, and one at the start and at the go-home call. They fade after about seven seconds. The sentences are `todo_text` and `helped_text` in each patient file.
+- **Picking up an item is an event**: the screen flashes the item's colour, the item bursts up huge in the middle with its name and flies into the bag, the floating item swells and settles, and sparks fountain up from it.
+- **The doctor is a woman with long brown hair** that streams out behind her with speed.
 
 Not done from the feedback, waiting on Mike: the real art (Mike generates it from `art/ASSETS.md`), a title screen, sound.
 
@@ -129,12 +167,28 @@ Earlier decisions, some of them overtaken by the above:
 
 Starting values not from the doc, all first guesses: powder top speed 70% of road, ice 115%; star time limits per patient (in each patient's `.tres`); home stars 3 before midnight, 2 within half an hour after, else 1.
 
+## Townsfolk, 19 November 2026
+
+The town has ordinary people and animals in it now (`scenes/level/townsfolk.gd`, placed by `_build_townsfolk()` in `town.gd`):
+
+- **People** stroll up and down the pavements or stand about, and pairs chat in the square. They wave as the sleigh passes and leap out of the way if it comes right at them.
+- **Dogs** bound after the sleigh for a few seconds, then trot home. **Cats** bolt when it comes close and wander back later. **Horses** graze in a new fenced paddock east of the barn.
+- **They cannot be mistaken for patients:** smaller (2.3 m against 3 m), no glowing circle, no name, not on the map, and never within 16 m of any ring (`FOLK_CLEARANCE`).
+- **Cost:** none measurable. All are paper cut-outs run by one node; anything over 150 m from the camera is hidden and still. About +10 draw calls; the frame rate matched `--nofolk` within noise.
+- **Everyone looks different.** `make_art.py` generates 84 looks (`folk_specs()`: age, skin, hair, hat, coat, extras, fixed seed, no two alike) into `art/townsfolk/tf_NN_*`; each is used at most once (61 are placed now, 23 spare). The only matching pairs are two sets of twins (`twin_girls`, `twin_boys`) standing together in the square.
+- Animal pictures are in `art/animals/`; swaps are listed in `art/ASSETS.md` section F.
+- `bark` and `meow` sounds are already called; drop `audio/sfx/bark.ogg` / `meow.ogg` in and they play.
+- Dev switch `--nofolk` removes them, for comparing frame rates.
+
+**Winning screen** (`scenes/ui/celebration.gd`): after everyone is helped and the doctor gets home, a full-screen celebration with confetti, the happy doctor hopping, the eight helped faces popping in with chimes, the night's time, and Play again. Screenshot it with `--shot=... --win`.
+
 ## What is built, file by file
 
 | File | What it does |
 |---|---|
 | `scenes/main/main.gd` | Builds a night: sky and light, town, sleigh, camera, rules, HUD, snowfall. Restart reloads it. |
 | `scenes/level/town.gd` | The whole map: roads and surfaces, buildings, castle, river and bridges, pond, forest, rings, world-change pieces. |
+| `scenes/level/townsfolk.gd` | Townspeople, dogs, cats and horses: placement API and all their behaviour in one `_process`. |
 | `scenes/level/world_change_object.gd` | A node whose children appear, sink away or lower when a world change happens. |
 | `scenes/sleigh/sleigh.gd` | The sleigh controller. Tuning values are the exported variables at the top. |
 | `scenes/sleigh/sleigh_visual.gd` | Box horse and the towed, sprung sled; snow spray, lantern. |

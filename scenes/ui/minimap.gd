@@ -1,6 +1,8 @@
 class_name MiniMap
 extends Control
-## The map in the corner: the whole town, north up, with the sleigh on it.
+## The map in the corner: the whole town turned on its side to fit a tall
+## narrow corner (east, out to the farm and forest, is up; north is left),
+## with the sleigh on it.
 ## It is the doctor's memory, like the list: roads and big landmarks are
 ## always there, but a shop's item shows only once it has been found, and a
 ## person only once they have been met. Set `show_everything` to mark
@@ -30,18 +32,24 @@ func _process(dt: float) -> void:
 		queue_redraw()
 
 
-## World metres (x east, z south) to map pixels.
+## World metres (x east, z south) to map pixels: south runs right across
+## the map and east runs up it.
 func _at(x: float, z: float) -> Vector2:
 	var span_x := Town.MAX_X - Town.MIN_X
 	var span_z := Town.MAX_Z - Town.MIN_Z
-	var scale_px := minf((size.x - PAD * 2.0) / span_x, (size.y - PAD * 2.0) / span_z)
-	var origin := size * 0.5 - Vector2(span_x, span_z) * scale_px * 0.5
-	return origin + Vector2(x - Town.MIN_X, z - Town.MIN_Z) * scale_px
+	var scale_px := minf((size.x - PAD * 2.0) / span_z, (size.y - PAD * 2.0) / span_x)
+	var origin := size * 0.5 - Vector2(span_z, span_x) * scale_px * 0.5
+	return origin + Vector2(z - Town.MIN_Z, Town.MAX_X - x) * scale_px
+
+
+## How tall the map wants to be for a given width, so the town fills it.
+static func height_for(width: float) -> float:
+	return (width - PAD * 2.0) * (Town.MAX_X - Town.MIN_X) / (Town.MAX_Z - Town.MIN_Z) + PAD * 2.0
 
 
 func _box(x0: float, z0: float, x1: float, z1: float, color: Color) -> void:
 	var a := _at(x0, z0)
-	draw_rect(Rect2(a, _at(x1, z1) - a), color)
+	draw_rect(Rect2(a, _at(x1, z1) - a).abs(), color)
 
 
 func _draw() -> void:
@@ -55,8 +63,8 @@ func _draw() -> void:
 		return
 
 	_box(Town.MIN_X, Town.MIN_Z, Town.MAX_X, Town.MAX_Z, Color(0.8, 0.86, 1.0, 0.2))  # snow
-	_box(110, Town.MIN_Z, 130, Town.MAX_Z, Color(0.2, 0.4, 0.85))  # the river
-	_box(-41, -141, 41, -61, Color(0.5, 0.52, 0.62))  # the castle
+	_box(Town.RIVER_X - 10, Town.MIN_Z, Town.RIVER_X + 10, Town.MAX_Z, Color(0.2, 0.4, 0.85))  # the river
+	_box(-41, -216, 41, -136, Color(0.5, 0.52, 0.62))  # the castle
 
 	# Roads and ice. Shortcuts appear on the map when they open.
 	for pass_ice: bool in [false, true]:
@@ -101,7 +109,7 @@ func _draw() -> void:
 	if sleigh != null:
 		var p := _at(sleigh.global_position.x, sleigh.global_position.z)
 		var fwd := -sleigh.global_transform.basis.z
-		var dir := Vector2(fwd.x, fwd.z).normalized()
+		var dir := Vector2(fwd.z, -fwd.x).normalized()  # turned like the map
 		var side := Vector2(-dir.y, dir.x)
 		var arrow := PackedVector2Array([p + dir * 11.0, p - dir * 7.0 + side * 7.0, p - dir * 3.0, p - dir * 7.0 - side * 7.0])
 		var edge := PackedVector2Array()

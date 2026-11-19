@@ -15,6 +15,11 @@ extends Resource
 @export var world_change_id: StringName
 ## Shown when the world change happens, e.g. "The castle gates are open!"
 @export var world_change_text := ""
+## The to-do shown big on screen after meeting them, e.g. "Bring the
+## Mother a warm blanket for her baby!"
+@export_multiline var todo_text := ""
+## What the doctor did, shown big on screen once they are helped.
+@export_multiline var helped_text := ""
 @export var card_before: Texture2D
 @export var card_after: Texture2D
 @export_multiline var card_before_caption := ""

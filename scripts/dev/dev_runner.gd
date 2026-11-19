@@ -25,6 +25,9 @@ func _ready() -> void:
 		if a.begins_with("--shot="):
 			_shot.call_deferred(a.trim_prefix("--shot="), args)
 			return
+		if a == "--pad":
+			_pad.call_deferred()
+			return
 		if a == "--fps":
 			_fps.call_deferred()
 			return
@@ -76,8 +79,8 @@ func _smoke() -> void:
 		if id == &"gingerbread":
 			continue
 		_check(_reached(before, town.ring_position(id)), "ring '%s' cannot be reached from the start" % id)
-	var shortcuts := {"castle courtyard": Vector2(0, -100), "pond": Vector2(-74, -50),
-			"drawbridge": Vector2(120, 0), "lantern bridge": Vector2(120, -100)}
+	var shortcuts := {"castle courtyard": Vector2(0, -175), "castle front gate": Vector2(0, -137), "pond": Vector2(-129, -87),
+			"drawbridge": Vector2(Town.RIVER_X, 0), "lantern bridge": Vector2(Town.RIVER_X, -175)}
 	for label: String in shortcuts:
 		var p: Vector2 = shortcuts[label]
 		_check(not _reached(before, Vector3(p.x, 0, p.y)), "the %s should be closed at the start" % label)
@@ -106,7 +109,7 @@ func _smoke() -> void:
 	_check(braked < 1.5, "the brake should stop the sleigh")
 
 	# A tired horse cannot boost until it has recovered.
-	sleigh.teleport(_at(-150, 0), -PI / 2.0)
+	sleigh.teleport(_at(-200, 175), -PI / 2.0)
 	Input.action_press(&"boost")
 	await _wait(4.5)
 	var tired := sleigh.tired
@@ -118,7 +121,7 @@ func _smoke() -> void:
 	_check(not sleigh.tired, "the horse should recover after a rest")
 
 	# Steering, then a drift: the drift must turn tighter and slide.
-	sleigh.teleport(_at(-150, 0), -PI / 2.0)
+	sleigh.teleport(_at(-200, 175), -PI / 2.0)
 	Input.action_press(&"accelerate")
 	await _wait(3.0)
 	var yaw0 := sleigh.rotation.y
@@ -126,7 +129,7 @@ func _smoke() -> void:
 	await _wait(0.6)
 	var turned := absf(angle_difference(yaw0, sleigh.rotation.y))
 	Input.action_release(&"steer_right")
-	sleigh.teleport(_at(-150, 0), -PI / 2.0)
+	sleigh.teleport(_at(-200, 175), -PI / 2.0)
 	await _wait(3.0)
 	yaw0 = sleigh.rotation.y
 	Input.action_press(&"steer_right")
@@ -143,10 +146,10 @@ func _smoke() -> void:
 	_check(drift_speed > 15.0, "a drift should keep most of its speed")
 
 	# Surfaces.
-	_check(town.surface_at(Vector3(-74, 0, -50)) == &"ice", "the pond should be ice")
-	_check(town.surface_at(Vector3(-90, 0, 60)) == &"powder", "open snow should be powder")
+	_check(town.surface_at(Vector3(-129, 0, -87)) == &"ice", "the pond should be ice")
+	_check(town.surface_at(Vector3(-160, 0, 90)) == &"powder", "open snow should be powder")
 	_check(town.surface_at(Vector3(40, 0, 0)) == &"road", "Main Street should be road")
-	sleigh.teleport(_at(-88, 34), PI)
+	sleigh.teleport(_at(-160, 40), PI)
 	Input.action_press(&"accelerate")
 	var powder_speed := 0.0
 	for i in 170:
@@ -157,7 +160,7 @@ func _smoke() -> void:
 	_check(powder_speed < 15.0 and powder_speed > 10.0, "powder should be slower than road, was %.1f" % powder_speed)
 
 	# A wall: bounce off it and keep going, never stuck, never through.
-	sleigh.teleport(_at(0, -30), 0.0)  # facing north, at the castle's front wall
+	sleigh.teleport(_at(0, -105), 0.0)  # facing north, at the castle's front wall
 	var bumps := [0]
 	var count_bump := func(_s: float) -> void: bumps[0] += 1
 	sleigh.bumped.connect(count_bump)
@@ -167,11 +170,11 @@ func _smoke() -> void:
 	sleigh.bumped.disconnect(count_bump)
 	print("wall: %d bumps, ended at z=%.1f, y=%.2f" % [bumps[0], sleigh.global_position.z, sleigh.global_position.y])
 	_check(bumps[0] >= 1, "driving at a wall should bump")
-	_check(sleigh.global_position.z > -60.0, "the sleigh went through a wall")
+	_check(sleigh.global_position.z > -135.0, "the sleigh went through a wall")
 	_check(absf(sleigh.global_position.y) < 0.5, "the sleigh should stay on the ground after a bump")
 
 	# The old bridge: a jump, landing on the far bank still moving.
-	sleigh.teleport(_at(86, 170), -PI / 2.0)
+	sleigh.teleport(_at(Town.RIVER_X - 34.0, 298), -PI / 2.0)
 	Input.action_press(&"accelerate")
 	var peak := 0.0
 	var longest_air := 0.0
@@ -183,7 +186,7 @@ func _smoke() -> void:
 	print("old bridge: peak %.2f m, %.2f s in the air, ended at x=%.1f going %.1f m/s" % [peak, longest_air, sleigh.global_position.x, sleigh.speed()])
 	_check(peak > 2.2, "the old bridge should throw the sleigh into the air")
 	_check(longest_air > 0.25, "the jump should have some air time")
-	_check(sleigh.global_position.x > 135.0, "the sleigh should make it over the old bridge")
+	_check(sleigh.global_position.x > Town.RIVER_X + 15.0, "the sleigh should make it over the old bridge")
 
 	# The bag: a fifth item pushes out the oldest.
 	GameState.bag.clear()
@@ -240,12 +243,12 @@ func _smoke() -> void:
 	for label: String in shortcuts:
 		var p: Vector2 = shortcuts[label]
 		_check(_reached(after, Vector3(p.x, 0, p.y)), "the %s should be open after its world change" % label)
-	_check(town.surface_at(Vector3(-66, 0, 60)) == &"road", "the market alley should be packed snow once the lights are on")
+	_check(town.surface_at(Vector3(-115, 0, 105)) == &"road", "the market alley should be packed snow once the lights are on")
 	print("reachable at the end: %d cells" % after.size())
 
 	# Nose-first against a wall, holding go: steering must still turn the
 	# horse away and get it moving, with no need to back up first.
-	sleigh.teleport(_at(-88, 5), PI)  # facing the clinic's front wall
+	sleigh.teleport(_at(-154, 5), PI)  # facing the clinic's front wall
 	Input.action_press(&"accelerate")
 	await _wait(1.0)
 	var stuck_at := sleigh.global_position
@@ -259,7 +262,7 @@ func _smoke() -> void:
 	_check(sleigh.global_position.distance_to(stuck_at) > 5.0, "the sleigh should drive off after turning away from a wall")
 
 	# Standing still, a turn key turns the horse on the spot.
-	sleigh.teleport(_at(-170, 20), 0.0)
+	sleigh.teleport(_at(-298, 20), 0.0)
 	await _wait(0.2)
 	Input.action_press(&"steer_right")
 	await _wait(1.0)
@@ -292,7 +295,7 @@ func _stop_at(town: Town, ring_id: StringName) -> void:
 	var sleigh: Sleigh = main.sleigh
 	sleigh.teleport(town.ring_position(ring_id) + Vector3(0, 0.1, 0), 0.0)
 	await _wait(0.25)
-	sleigh.teleport(Vector3(-170, 0.1, 20), 0.0)
+	sleigh.teleport(Vector3(-298, 0.1, 20), 0.0)
 	await _wait(0.15)
 
 
@@ -359,17 +362,117 @@ func _reached(open: Dictionary, at: Vector3) -> bool:
 ## Drives through the square for a few seconds and prints the average frame
 ## rate. Run with --disable-vsync before the -- to see the real number.
 func _fps() -> void:
+	# A drive through each part of the map, reporting the frame rate, the
+	# worst frames (hitches read as "not smooth" even at a good average) and
+	# how much the GPU is asked to draw.
 	var sleigh: Sleigh = main.sleigh
+	if "--novsync" in OS.get_cmdline_user_args():
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	_switches()
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
 	await _wait(1.0)
-	sleigh.teleport(_at(-100, 0), -PI / 2.0)
-	main.camera.snap_behind()
-	Input.action_press(&"accelerate")
-	await _wait(1.0)
-	var frames := Engine.get_frames_drawn()
-	var start := Time.get_ticks_usec()
-	await _wait(6.0)
-	var seconds := (Time.get_ticks_usec() - start) / 1000000.0
-	print("FPS %.1f" % ((Engine.get_frames_drawn() - frames) / seconds))
+	var routes := {"town": [Vector2(-100, 0), -PI / 2.0], "square": [Vector2(-60, 0), -PI / 2.0],
+			"south road": [Vector2(-200, 175), -PI / 2.0], "forest": [Vector2(300, 0), -PI / 2.0]}
+	for where: String in routes:
+		var r: Array = routes[where]
+		sleigh.teleport(_at(r[0].x, r[0].y), r[1])
+		main.camera.snap_behind()
+		Input.action_press(&"accelerate")
+		await _wait(1.0)
+		var times: Array[float] = []
+		var draws := 0.0
+		var cpu := 0.0
+		var gpu := 0.0
+		var script := 0.0
+		var prims := 0.0
+		var last := Time.get_ticks_usec()
+		var start := last
+		while Time.get_ticks_usec() - start < 4000000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			times.append((now - last) / 1000.0)
+			last = now
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+			script += (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+			draws += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		Input.action_release(&"accelerate")
+		var sorted := times.duplicate()
+		sorted.sort()
+		var total := 0.0
+		for t in times:
+			total += t
+		var n := times.size()
+		print("FPS %-10s avg %5.1f fps  frame %5.1f ms  1%%-worst %5.1f ms  max %5.1f ms  draws %5d  tris %7d  render-cpu %4.1f gpu %4.1f game %4.1f ms" % [
+				where, n / (total / 1000.0), total / n, sorted[int(n * 0.99)], sorted[n - 1], int(draws / n), int(prims / n), cpu / n, gpu / n, script / n])
+	var kinds := {}
+	for n in main.find_children("*", "VisualInstance3D", true, false):
+		var k := "%s under %s" % [n.get_class(), n.get_parent().get_class() if n.get_parent() != main.town else "Town"]
+		kinds[k] = kinds.get(k, 0) + 1
+	print("FPS kinds ", kinds)
+	print("FPS objects %d nodes, physics bodies %d" % [Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+			Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)])
+	get_tree().quit()
+
+
+## Dev switches for testing looks and costs: --noglow --nofog --noshadow
+## --nosnow --nolights --nofolk --glowlite --scale=0.85 --moon=0.4 --amb=0.3
+func _switches() -> void:
+	var user := OS.get_cmdline_user_args()
+	for n in main.get_children():
+		if n is WorldEnvironment and "--noglow" in user:
+			n.environment.glow_enabled = false
+		if n is WorldEnvironment and "--glowlite" in user:
+			for lvl in 7:
+				n.environment.set_glow_level(lvl, 1.0 if lvl == 2 else 0.0)
+		if n is WorldEnvironment and "--nofog" in user:
+			n.environment.fog_enabled = false
+		if n is DirectionalLight3D:
+			for a in user:
+				if a.begins_with("--moon="):
+					n.light_energy = a.trim_prefix("--moon=").to_float()
+		if n is WorldEnvironment:
+			for a in user:
+				if a.begins_with("--amb="):
+					n.environment.ambient_light_energy = a.trim_prefix("--amb=").to_float()
+		if n is DirectionalLight3D and "--noshadow" in user:
+			n.shadow_enabled = false
+		if n is GPUParticles3D and "--nosnow" in user:
+			n.emitting = false
+			n.visible = false
+	for a in user:
+		if a.begins_with("--scale="):
+			get_viewport().scaling_3d_scale = a.trim_prefix("--scale=").to_float()
+	if "--nofolk" in user and main.town.townsfolk != null:
+		main.town.townsfolk.queue_free()
+	if "--nolights" in user:
+		for l in main.find_children("*", "OmniLight3D", true, false):
+			l.visible = false
+
+
+## Story cards close on every gamepad face button (and Enter / Space).
+func _pad() -> void:
+	var hud: Hud = main.hud
+	var ok := true
+	await _wait(0.5)
+	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y]:
+		hud.preview_card(GameState.level.patients[0], false)
+		await get_tree().create_timer(0.8, true, false, true).timeout
+		var ev := InputEventJoypadButton.new()
+		ev.button_index = button
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var up := ev.duplicate() as InputEventJoypadButton
+		up.pressed = false
+		Input.parse_input_event(up)
+		var closed := not get_tree().paused
+		print("PAD button %d closes the card: %s" % [button, closed])
+		ok = ok and closed
+	print("PAD PASS" if ok else "PAD FAIL")
 	get_tree().quit()
 
 
@@ -380,6 +483,7 @@ func _shot(path: String, args: PackedStringArray) -> void:
 	var drive := 0.0
 	var top := 0.0
 	var look := Vector3.ZERO
+	_switches()
 	await _wait(0.5)
 	for a in args:
 		if a.begins_with("--at="):
@@ -401,6 +505,21 @@ func _shot(path: String, args: PackedStringArray) -> void:
 			for patient: PatientData in GameState.level.patients:
 				if patient.id == StringName(want[0]):
 					main.hud.preview_card(patient, want.size() > 1 and want[1] == "after")
+		elif a == "--win":
+			main.hud.show_celebration()  # the winning screen
+		elif a == "--pad":
+			Controls.using_gamepad = true  # show the gamepad picture
+		elif a == "--bag":
+			# A full bag, longest names first, to check the captions fit.
+			var items: Array[ItemData] = []
+			for shop: ShopData in GameState.level.shops:
+				items.append(shop.item)
+			items.sort_custom(func(x: ItemData, y: ItemData) -> bool: return x.display_name.length() > y.display_name.length())
+			for item in items.slice(0, GameState.level.bag_slots):
+				GameState.add_item(item)
+		elif a.begins_with("--helped="):
+			for i in a.trim_prefix("--helped=").to_int():
+				GameState.treated.append(GameState.level.patients[i].id)
 		elif a == "--changes":
 			for patient: PatientData in GameState.level.patients:
 				GameState.apply_world_change(patient.world_change_id)
@@ -417,6 +536,8 @@ func _shot(path: String, args: PackedStringArray) -> void:
 		main.add_child(cam)
 		cam.make_current()
 	if look != Vector3.ZERO:
+		_release_all()
+		sleigh.teleport(sleigh.global_position, sleigh.rotation.y)  # hold still for the picture
 		var cam := Camera3D.new()
 		cam.fov = 50.0
 		main.add_child(cam)
@@ -425,7 +546,20 @@ func _shot(path: String, args: PackedStringArray) -> void:
 		cam.global_position = focus + around * look.y + Vector3(0, look.z, 0)
 		cam.look_at(focus)
 		cam.make_current()
-	await _wait(1.0)
+	var hold := 1.0
+	for a in args:
+		if a.begins_with("--cam="):
+			# --cam=x,y,z,look_x,look_y,look_z: a fixed camera anywhere.
+			var v := a.trim_prefix("--cam=").split(",")
+			var cam := Camera3D.new()
+			cam.fov = 55.0
+			main.add_child(cam)
+			cam.global_position = Vector3(v[0].to_float(), v[1].to_float(), v[2].to_float())
+			cam.look_at(Vector3(v[3].to_float(), v[4].to_float(), v[5].to_float()))
+			cam.make_current()
+		if a.begins_with("--hold="):
+			hold = a.trim_prefix("--hold=").to_float()  # seconds before the picture
+	await _wait(hold)
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	image.save_png(path)

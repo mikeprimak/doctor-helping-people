@@ -6,4 +6,5 @@
 script = ExtResource("1_wl6y0")
 id = &"tissues"
 display_name = "Tissues"
+given_name = "some tissues"
 color = Color(0.68, 0.85, 1, 1)
